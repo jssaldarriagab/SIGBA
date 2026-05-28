@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/base}">
+<body>
+    <div layout:fragment="content">
+        <h2 class="mb-4" th:text="${libro.id != null ? 'Editar Libro' : 'Nuevo Libro'}">Formulario Libro</h2>
+        
+        <!-- Bloque de Alertas -->
+        <div th:if="${errorMsg}" class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> <strong>Atención:</strong> <span th:text="${errorMsg}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form th:action="@{/libros/guardar}" th:object="${libro}" method="post">
+                    <input type="hidden" th:field="*{id}" />
+                    <input type="hidden" th:field="*{cantidadDisponible}" />
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Título</label>
+                            <input type="text" th:field="*{titulo}" class="form-control" required/>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Autor</label>
+                            <select th:field="*{autor.id}" class="form-select" required>
+                                <option value="" disabled selected>Selecciona un autor</option>
+                                <option th:each="a : ${autores}" th:value="${a.id}" th:text="${a.nombre}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">ISBN</label>
+                            <input type="text" th:field="*{isbn}" class="form-control" />
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">Año</label>
+                            <input type="number" th:field="*{anio}" class="form-control"/>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Editorial</label>
+                            <select th:field="*{editorial.id}" class="form-select">
+                                <option value="" disabled selected>Selecciona una editorial</option>
+                                <option th:each="e : ${editoriales}" th:value="${e.id}" th:text="${e.nombre}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Categoría</label>
+                            <select th:field="*{categoria.id}" class="form-select">
+                                <option value="" disabled selected>Selecciona una categoría</option>
+                                <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Idioma</label>
+                            <select th:field="*{idioma.id}" class="form-select">
+                                <option value="" disabled selected>Selecciona un idioma</option>
+                                <option th:each="i : ${idiomas}" th:value="${i.id}" th:text="${i.nombre}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Cantidad Inicial en Inventario</label>
+                            <input type="number" name="copiasFisicas" value="1" class="form-control" required min="1"/>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label"><i class="bi bi-link-45deg"></i> URL de la Portada (Opcional)</label>
+                            <input type="url" th:field="*{portadaUrl}" class="form-control" placeholder="https://ejemplo.com/portada.jpg"/>
+                            <div class="form-text">Si se deja vacío e introduces un ISBN, el sistema intentará buscar una portada automáticamente.</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-save"></i> Guardar</button>
+                        <a th:href="@{/libros}" class="btn btn-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

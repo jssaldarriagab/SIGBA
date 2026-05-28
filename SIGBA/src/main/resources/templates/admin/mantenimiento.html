@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/base}">
+<body>
+    <div layout:fragment="content">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="fw-bold text-dark"><i class="bi bi-gear-fill me-3 text-secondary"></i> Mantenimiento de Tablas</h2>
+                <p class="text-muted">Gestiona los catálogos maestros de autores, editoriales, categorías e idiomas.</p>
+            </div>
+        </div>
+
+        <!-- Alertas -->
+        <div th:if="${successMsg}" class="alert alert-success border-0 shadow-sm rounded-4 mb-4" th:text="${successMsg}"></div>
+        <div th:if="${errorMsg}" class="alert alert-danger border-0 shadow-sm rounded-4 mb-4" th:text="${errorMsg}"></div>
+
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white border-0 pt-4">
+                <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active rounded-pill px-4 me-2" id="pills-autores-tab" data-bs-toggle="pill" data-bs-target="#pills-autores" type="button" role="tab">Autores</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill px-4 me-2" id="pills-editoriales-tab" data-bs-toggle="pill" data-bs-target="#pills-editoriales" type="button" role="tab">Editoriales</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill px-4 me-2" id="pills-categorias-tab" data-bs-toggle="pill" data-bs-target="#pills-categorias" type="button" role="tab">Categorías</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill px-4" id="pills-idiomas-tab" data-bs-toggle="pill" data-bs-target="#pills-idiomas" type="button" role="tab">Idiomas</button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body p-0">
+                <div class="tab-content" id="pills-tabContent">
+                    
+                    <!-- Tab Autores -->
+                    <div class="tab-pane fade show active" id="pills-autores" role="tabpanel">
+                        <div class="p-4 d-flex justify-content-between align-items-center bg-light border-bottom">
+                            <h5 class="fw-bold m-0 text-dark">Listado de Autores</h5>
+                            <button class="btn btn-primary rounded-pill btn-sm px-3" onclick="abrirModal('autor', '', '')">
+                                <i class="bi bi-plus-lg me-1"></i> Nuevo Autor
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle m-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">ID</th>
+                                        <th>Nombre</th>
+                                        <th class="text-end pe-4">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="a : ${autores}">
+                                        <td class="ps-4" th:text="${a.id}">1</td>
+                                        <td class="fw-bold" th:text="${a.nombre}">Nombre</td>
+                                        <td class="text-end pe-4">
+                                            <button class="btn btn-sm btn-outline-secondary rounded-pill me-1" 
+                                                    th:data-id="${a.id}" th:data-nombre="${a.nombre}"
+                                                    onclick="abrirModal('autor', this.getAttribute('data-id'), this.getAttribute('data-nombre'))">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <a th:href="@{/admin/mantenimiento/autor/eliminar/{id}(id=${a.id})}" class="btn btn-sm btn-outline-danger rounded-pill" onclick="return confirm('¿Eliminar?')">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab Editoriales -->
+                    <div class="tab-pane fade" id="pills-editoriales" role="tabpanel">
+                        <div class="p-4 d-flex justify-content-between align-items-center bg-light border-bottom">
+                            <h5 class="fw-bold m-0 text-dark">Listado de Editoriales</h5>
+                            <button class="btn btn-primary rounded-pill btn-sm px-3" onclick="abrirModal('editorial', '', '')">
+                                <i class="bi bi-plus-lg me-1"></i> Nueva Editorial
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle m-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">ID</th>
+                                        <th>Nombre</th>
+                                        <th class="text-end pe-4">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="e : ${editoriales}">
+                                        <td class="ps-4" th:text="${e.id}">1</td>
+                                        <td class="fw-bold" th:text="${e.nombre}">Nombre</td>
+                                        <td class="text-end pe-4">
+                                            <button class="btn btn-sm btn-outline-secondary rounded-pill me-1" 
+                                                    th:data-id="${e.id}" th:data-nombre="${e.nombre}"
+                                                    onclick="abrirModal('editorial', this.getAttribute('data-id'), this.getAttribute('data-nombre'))">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <a th:href="@{/admin/mantenimiento/editorial/eliminar/{id}(id=${e.id})}" class="btn btn-sm btn-outline-danger rounded-pill" onclick="return confirm('¿Eliminar?')">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab Categorias -->
+                    <div class="tab-pane fade" id="pills-categorias" role="tabpanel">
+                        <div class="p-4 d-flex justify-content-between align-items-center bg-light border-bottom">
+                            <h5 class="fw-bold m-0 text-dark">Listado de Categorías</h5>
+                            <button class="btn btn-primary rounded-pill btn-sm px-3" onclick="abrirModal('categoria', '', '')">
+                                <i class="bi bi-plus-lg me-1"></i> Nueva Categoría
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle m-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">ID</th>
+                                        <th>Nombre</th>
+                                        <th class="text-end pe-4">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="c : ${categorias}">
+                                        <td class="ps-4" th:text="${c.id}">1</td>
+                                        <td class="fw-bold" th:text="${c.nombre}">Nombre</td>
+                                        <td class="text-end pe-4">
+                                            <button class="btn btn-sm btn-outline-secondary rounded-pill me-1" 
+                                                    th:data-id="${c.id}" th:data-nombre="${c.nombre}"
+                                                    onclick="abrirModal('categoria', this.getAttribute('data-id'), this.getAttribute('data-nombre'))">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <a th:href="@{/admin/mantenimiento/categoria/eliminar/{id}(id=${c.id})}" class="btn btn-sm btn-outline-danger rounded-pill" onclick="return confirm('¿Eliminar?')">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab Idiomas -->
+                    <div class="tab-pane fade" id="pills-idiomas" role="tabpanel">
+                        <div class="p-4 d-flex justify-content-between align-items-center bg-light border-bottom">
+                            <h5 class="fw-bold m-0 text-dark">Listado de Idiomas</h5>
+                            <button class="btn btn-primary rounded-pill btn-sm px-3" onclick="abrirModal('idioma', '', '')">
+                                <i class="bi bi-plus-lg me-1"></i> Nuevo Idioma
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle m-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">ID</th>
+                                        <th>Nombre</th>
+                                        <th class="text-end pe-4">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="i : ${idiomas}">
+                                        <td class="ps-4" th:text="${i.id}">1</td>
+                                        <td class="fw-bold" th:text="${i.nombre}">Nombre</td>
+                                        <td class="text-end pe-4">
+                                            <button class="btn btn-sm btn-outline-secondary rounded-pill me-1" 
+                                                    th:data-id="${i.id}" th:data-nombre="${i.nombre}"
+                                                    onclick="abrirModal('idioma', this.getAttribute('data-id'), this.getAttribute('data-nombre'))">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <a th:href="@{/admin/mantenimiento/idioma/eliminar/{id}(id=${i.id})}" class="btn btn-sm btn-outline-danger rounded-pill" onclick="return confirm('¿Eliminar?')">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal General para CRUD -->
+        <div class="modal fade" id="mantenimientoModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg rounded-4">
+                    <form id="modalForm" method="post">
+                        <div class="modal-header border-0 pb-0">
+                            <h5 class="fw-bold" id="modalLabel">Título Modal</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-4">
+                            <input type="hidden" id="modalId" name="id">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Nombre</label>
+                                <input type="text" id="modalNombre" name="nombre" class="form-control rounded-3" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Guardar Cambios</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let maintenanceModal;
+            document.addEventListener('DOMContentLoaded', function() {
+                maintenanceModal = new bootstrap.Modal(document.getElementById('mantenimientoModal'));
+            });
+
+            function abrirModal(tipo, id, nombre) {
+                const label = document.getElementById('modalLabel');
+                const form = document.getElementById('modalForm');
+                const idInput = document.getElementById('modalId');
+                const nombreInput = document.getElementById('modalNombre');
+
+                idInput.value = id || '';
+                nombreInput.value = nombre || '';
+                
+                let titulo = (id ? 'Editar ' : 'Nuevo ') + tipo.charAt(0).toUpperCase() + tipo.slice(1);
+                label.innerText = titulo;
+                form.action = '/admin/mantenimiento/' + tipo + '/guardar';
+                
+                maintenanceModal.show();
+            }
+        </script>
+    </div>
+</body>
+</html>

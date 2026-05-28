@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/base}">
+<body>
+    <div layout:fragment="content">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="fw-bold text-dark d-flex align-items-center">
+                    <i class="bi bi-bookmark-check me-3 text-primary"></i>
+                    Reservas Pendientes
+                </h2>
+                <p class="text-muted">Aprobar o rechazar solicitudes de préstamo realizadas por usuarios.</p>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold m-0">Solicitudes de Préstamo</h5>
+                <a th:href="@{/admin/dashboard}" class="btn btn-sm btn-light rounded-pill px-3">Volver al dashboard</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle m-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="border-0 ps-4 small text-muted">ID</th>
+                                <th class="border-0 small text-muted">Libro</th>
+                                <th class="border-0 small text-muted">Usuario</th>
+                                <th class="border-0 small text-muted">Fecha solicitud</th>
+                                <th class="border-0 small text-muted">Inicio</th>
+                                <th class="border-0 small text-muted">Fin</th>
+                                <th class="border-0 small text-muted">Reprogramar</th>
+                                <th class="border-0 text-end pe-4 small text-muted">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="reserva : ${reservasPendientes}">
+                                <td class="ps-4" th:text="${reserva.id}">1</td>
+                                <td>
+                                    <div class="fw-bold text-dark" th:text="${reserva.libro.titulo}">Título</div>
+                                    <div class="text-muted x-small" th:text="${reserva.libro.autor != null ? reserva.libro.autor.nombre : 'Autor Desconocido'}">Autor</div>
+                                </td>
+                                <td>
+                                    <div class="small fw-medium" th:text="${reserva.usuario.nombre}">Nombre</div>
+                                    <div class="x-small text-primary" th:text="${reserva.usuario.correo}">correo@sigba.com</div>
+                                </td>
+                                <td class="small" th:text="${#temporals.format(reserva.fechaReserva, 'dd/MM/yyyy HH:mm')}">01/01/2024 10:00</td>
+                                <td class="small" th:text="${#temporals.format(reserva.fechaInicio, 'dd/MM/yyyy')}">01/01/2024</td>
+                                <td class="small" th:text="${#temporals.format(reserva.fechaFin, 'dd/MM/yyyy')}">16/01/2024</td>
+                                <td>
+                                    <form th:action="@{'/admin/reservas/reprogramar/' + ${reserva.id}}" method="post" class="d-flex gap-2 align-items-center">
+                                        <input type="date" name="nuevaFecha" class="form-control form-control-sm rounded-pill" required>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill">Reprogramar</button>
+                                    </form>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a th:href="@{'/admin/reservas/autorizar/' + ${reserva.id}}" class="btn btn-sm btn-success rounded-pill me-1" onclick="return confirm('¿Autorizar esta reserva y crear el préstamo?')">Autorizar</a>
+                                    <a th:href="@{'/admin/reservas/rechazar/' + ${reserva.id}}" class="btn btn-sm btn-outline-danger rounded-pill" onclick="return confirm('¿Rechazar y cancelar esta reserva?')">Rechazar</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(reservasPendientes)}">
+                                <td colspan="7" class="text-center text-muted py-4">No hay solicitudes de reserva pendientes.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

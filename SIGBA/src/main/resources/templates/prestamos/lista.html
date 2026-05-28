@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/base}">
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+            <h2 class="fw-bold text-secondary mb-0"><i class="bi bi-clock-history"></i> Préstamos y Reservas Activas</h2>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/prestamos/reporte-pdf}" class="btn btn-danger shadow-sm"><i class="bi bi-file-earmark-pdf"></i> Generar PDF</a>
+        </div>
+        
+        <!-- Alertas del Controlador -->
+        <div th:if="${errorMsg}" class="alert alert-danger shadow-sm alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-octagon-fill me-2"></i> <strong th:text="${errorMsg}"></strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        <div th:if="${successMsg}" class="alert alert-success shadow-sm alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMsg}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div th:each="p : ${prestamos}" th:if="${p.estado == 'ACTIVO' and p.fechaDevolucionEsperada.isBefore(T(java.time.LocalDate).now())}" class="alert alert-warning shadow-sm py-2 px-3 mb-4 border-warning">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><strong class="text-danger">¡Libro Atrasado!</strong> El libro <em>"<span th:text="${p.ejemplar.libro.titulo}"></span>"</em> debía devolverse el <span th:text="${#temporals.format(p.fechaDevolucionEsperada, 'dd/MM/yyyy')}"></span> y actualmente está cobrando una multa de $1,000 COP por día.
+        </div>
+        
+        <h4 class="fw-bold text-primary mb-3"><i class="bi bi-book"></i> Préstamos Físicos (Activos e Históricos)</h4>
+        <div class="card shadow-sm border-0 mb-5">
+            <div class="card-body">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Libro</th>
+                            <th>Usuario</th>
+                            <th>Fecha Préstamo</th>
+                            <th>Devolución Esperada</th>
+                            <th>Estado</th>
+                            <th>Multa</th>
+                            <th>Gestión</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="p : ${prestamos}">
+                            <td th:text="${p.id}">ID</td>
+                            <td class="fw-semibold text-primary" th:text="${p.ejemplar.libro.titulo}">Libro</td>
+                            <td th:text="${p.usuario.nombre + ' (' + p.usuario.identificacion + ')'}">Usuario</td>
+                            <td class="text-muted"><i class="bi bi-calendar-event me-1"></i> <span th:text="${#temporals.format(p.fechaPrestamo, 'dd/MM/yyyy')}"></span></td>
+                            <td class="text-muted"><i class="bi bi-calendar-check me-1"></i> <span th:text="${#temporals.format(p.fechaDevolucionEsperada, 'dd/MM/yyyy')}"></span></td>
+                            <td>
+                                <span class="badge rounded-pill px-3 py-2" th:classappend="${p.estado == 'ACTIVO' ? 'bg-primary' : (p.estado == 'DEVUELTO' ? 'bg-success' : 'bg-danger')}" 
+                                      th:text="${p.estado}">ACTIVO</span>
+                            </td>
+                            <td class="fw-bold text-danger" th:text="${p.multa > 0 ? '$' + #numbers.formatDecimal(p.multa, 0, 'COMMA', 0, 'COMMA') + ' COP' : '-'}">0</td>
+                            <td>
+                                <!-- Opciones solo para Admin -->
+                                <a sec:authorize="hasRole('ADMIN')" th:if="${p.estado == 'ACTIVO'}" th:href="@{'/prestamos/devolver/' + ${p.id}}" class="btn btn-sm btn-outline-info mb-1 w-100" title="Devolver libro" onclick="return confirm('¿Confirmar la recepción de este libro?')"><i class="bi bi-arrow-return-left"></i> Devolver</a>
+                                
+                                <!-- Renovar (Solo Admin) -->
+                                <div sec:authorize="hasRole('ADMIN')">
+                                    <a th:if="${p.estado == 'ACTIVO' and p.renovaciones < 1}" th:href="@{'/prestamos/renovar/' + ${p.id}}" class="btn btn-sm btn-warning mb-1 w-100 fw-bold" onclick="return confirm('¿Desea extender el plazo de préstamo por 15 días? Solo se permite una vez.')"><i class="bi bi-calendar-plus"></i> Renovar</a>
+                                    <button th:if="${p.estado == 'ACTIVO' and p.renovaciones >= 1}" class="btn btn-sm btn-outline-secondary mb-1 w-100 disabled" title="Límite alcanzado"><i class="bi bi-calendar-x"></i> Sin Renovaciones</button>
+                                </div>
+                                
+                                <!-- Multas (Solo Admin) -->
+                                <a sec:authorize="hasRole('ADMIN')" th:if="${p.estado == 'VENCIDO'}" th:href="@{'/prestamos/pagar/' + ${p.id}}" class="btn btn-sm btn-success w-100 shadow fw-bold" onclick="return confirm('¿Abonar el valor en caja y limpiar deudas de este usuario?')"><i class="bi bi-cash-coin"></i> Pagar Multa</a>
+                                
+                                <span th:if="${p.estado == 'DEVUELTO'}" class="text-success fw-bold"><i class="bi bi-check-all fs-5"></i> Procesado</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(prestamos)}">
+                            <td colspan="8" class="text-center text-muted py-4">No hay préstamos registrados.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <h4 class="fw-bold text-secondary mb-3"><i class="bi bi-calendar-check"></i> Reservas Agendadas</h4>
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID Reserva</th>
+                            <th>Libro</th>
+                            <th>Usuario</th>
+                            <th>Bloque Separado (Inicio a Fin)</th>
+                            <th>Estado</th>
+                            <th>Gestión</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${reservas}">
+                            <td th:text="${r.id}">ID</td>
+                            <td class="fw-semibold text-primary" th:text="${r.libro.titulo}">Libro</td>
+                            <td th:text="${r.usuario.nombre}">Usuario</td>
+                            <td class="text-muted">
+                                <i class="bi bi-calendar me-1"></i>
+                                <span th:text="${r.fechaInicio != null ? #temporals.format(r.fechaInicio, 'dd/MM/yyyy') + ' al ' + #temporals.format(r.fechaFin, 'dd/MM/yyyy') : 'Sin fecha asignada'}"></span>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill px-3 py-2" th:classappend="${r.estado == 'PENDIENTE' ? 'bg-warning text-dark' : (r.estado == 'COMPLETADA' ? 'bg-success' : 'bg-secondary')}" th:text="${r.estado}">PENDIENTE</span>
+                            </td>
+                            <td>
+                                <a th:if="${r.estado == 'PENDIENTE'}" th:href="@{'/reservas/cancelar/' + ${r.id}}" class="btn btn-sm btn-outline-danger shadow-sm" onclick="return confirm('¿Cancelar reserva? La fecha quedará libre inmediatamente para otra persona.')"><i class="bi bi-x-circle"></i> Cancelar Fila</a>
+                                <span th:if="${r.estado != 'PENDIENTE'}" class="text-muted small"><i class="bi bi-slash-circle"></i> Cerrado</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(reservas)}">
+                            <td colspan="6" class="text-center text-muted py-4">No tienes reservas configuradas para el futuro.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

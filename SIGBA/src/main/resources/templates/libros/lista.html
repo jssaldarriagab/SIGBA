@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/base}">
+<body>
+    <div layout:fragment="content">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+        
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+            <h2 class="fw-bold text-secondary mb-0"><i class="bi bi-collection"></i> Catálogo de Libros</h2>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/libros/nuevo}" class="btn btn-primary shadow-sm"><i class="bi bi-plus-lg"></i> Registrar Libro</a>
+        </div>
+        
+        <!-- Alertas del Controlador -->
+        <div th:if="${errorMsg}" class="alert alert-danger shadow-sm alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-octagon-fill me-2"></i> <strong th:text="${errorMsg}"></strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        <div th:if="${successMsg}" class="alert alert-success shadow-sm alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMsg}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        <div id="favoriteNotification" class="alert alert-success shadow-sm d-none" role="alert"></div>
+        
+        <!-- Main Layout with Sidebar -->
+        <div class="row">
+            <!-- Sidebar Filters -->
+            <div class="col-lg-3 mb-4">
+                <div class="card shadow-sm border-0 rounded-4 sticky-top" style="top: 20px; z-index: 100;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-4 text-primary"><i class="bi bi-funnel-fill"></i> Filtros</h5>
+                        
+                        <form th:action="@{/libros}" method="get" id="filterForm">
+                            <input type="hidden" name="keyword" th:value="${keyword}">
+                            
+                            <!-- Búsqueda rápida móvil -->
+                            <div class="mb-4 d-lg-none">
+                                <label class="form-label fw-semibold">Búsqueda</label>
+                                <input type="text" name="filterKeyword" class="form-control" placeholder="Título, autor...">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold text-muted small text-uppercase">Categoría</label>
+                                <select name="categoria" class="form-select border-0 bg-light rounded-3" onchange="this.form.submit()">
+                                    <option value="">Todas</option>
+                                    <option th:each="c : ${categorias}" th:value="${c.nombre}" th:text="${c.nombre}" th:selected="${param.categoria != null and param.categoria[0] == c.nombre}"></option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold text-muted small text-uppercase">Idioma</label>
+                                <select name="idioma" class="form-select border-0 bg-light rounded-3" onchange="this.form.submit()">
+                                    <option value="">Todos</option>
+                                    <option th:each="i : ${idiomas}" th:value="${i.nombre}" th:text="${i.nombre}" th:selected="${param.idioma != null and param.idioma[0] == i.nombre}"></option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4 form-check">
+                                <input class="form-check-input" type="checkbox" id="favoritoFilter" name="favorito" value="true" th:checked="${filterFavorito}" onchange="this.form.submit()">
+                                <label class="form-check-label fw-semibold text-muted small text-uppercase" for="favoritoFilter">Solo favoritos</label>
+                            </div>
+
+                            <a th:href="@{/libros}" class="btn btn-outline-secondary btn-sm w-100 rounded-pill">Limpiar Filtros</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content: Search and Grid -->
+            <div class="col-lg-9">
+                <!-- Search Bar -->
+                <div class="row mb-4">
+                    <div class="col-12 text-center">
+                        <form th:action="@{/libros}" method="get" class="d-flex p-2 bg-white rounded-pill shadow-sm border mx-auto" style="max-width: 600px;">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0 ms-2"><i class="bi bi-search text-primary"></i></span>
+                                <input type="text" name="keyword" th:value="${keyword}" placeholder="Título, autor o ISBN..." class="form-control border-0 bg-transparent shadow-none">
+                                <input type="hidden" name="favorito" th:if="${filterFavorito}" value="true" />
+                                <button type="submit" class="btn btn-primary rounded-pill px-4 ms-2 fw-semibold">Buscar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Books Grid -->
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
+                    <div class="col" th:each="libro : ${libros}">
+                        <div class="card h-100 border-0 shadow-sm book-card position-relative overflow-hidden rounded-4">
+                            
+                            <!-- Cover Image -->
+                            <div class="ratio ratio-3x4 bg-light overflow-hidden">
+                                <img th:src="${#strings.isEmpty(libro.portadaUrl) ? 'https://covers.openlibrary.org/b/isbn/' + libro.isbn + '-L.jpg' : libro.portadaUrl}" 
+                                     onerror="this.onerror=null; this.src='https://via.placeholder.com/300x400?text=Sin+Portada'"
+                                     alt="Portada" class="card-img-top object-fit-cover transition-img">
+                                
+                                <!-- Overlay Hover Options -->
+                                <div class="card-img-overlay d-flex flex-column justify-content-center align-items-center bg-dark bg-opacity-25 opacity-0 hover-show transition-opacity">
+                                    <button class="btn btn-light rounded-pill px-3 shadow-lg mb-2 fw-bold" th:onclick="'abrirDetalles(' + ${libro.id} + ')'">
+                                        <i class="bi bi-eye-fill me-1"></i> Ver Detalles
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Favorite Heart (Only for USUARIO) -->
+                            <button sec:authorize="hasRole('USUARIO')" 
+                                    type="button"
+                                    class="btn-favorite btn btn-light shadow-sm rounded-circle position-absolute top-0 start-0 m-3" 
+                                    th:classappend="${favoritoIds.contains(libro.id)} ? ' active' : ''"
+                                    th:onclick="'toggleFavorito(this, ' + ${libro.id} + ')'"
+                                    th:title="${favoritoIds.contains(libro.id)} ? 'Eliminar de favoritos' : 'Añadir a quiero leer'">
+                                <i class="bi" th:classappend="${favoritoIds.contains(libro.id)} ? ' bi-heart-fill text-danger' : ' bi-heart'"></i>
+                            </button>
+
+                            <!-- Availability Badge -->
+                            <span class="position-absolute top-0 end-0 bg-white px-3 py-1 m-2 rounded-pill shadow-sm fw-bold x-small" 
+                                  th:classappend="${libro.cantidadDisponible > 0 ? 'text-success' : 'text-danger'}">
+                                <i class="bi" th:classappend="${libro.cantidadDisponible > 0 ? 'bi-dot' : 'bi-x'}"></i>
+                                <span th:text="${libro.cantidadDisponible > 0 ? 'Disponible:  ' + libro.cantidadDisponible + ' / ' + libro.cantidadTotal : 'Agotado: 0 / ' + libro.cantidadTotal}">Disponible</span>
+                            </span>
+
+                            <div class="card-body d-flex flex-column p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" th:text="${libro.categoria != null ? libro.categoria.nombre : 'General'}">Categoría</span>
+                                    <div class="text-warning small">
+                                        <i class="bi bi-star-fill"></i> <span class="fw-bold" th:text="${#numbers.formatDecimal(libro.calificacionPromedio, 1, 1)}">4.5</span>
+                                    </div>
+                                </div>
+                                <h5 class="card-title fw-bold text-dark mb-1 link-hover" style="cursor: pointer;" th:onclick="'abrirDetalles(' + ${libro.id} + ')'" th:text="${libro.titulo}">Título del Libro</h5>
+                                <p class="card-subtitle text-muted mb-3 small" th:text="${libro.autor != null ? libro.autor.nombre : 'Autor Desconocido'}">Autor</p>
+                                
+                                <div class="mt-auto d-flex gap-2">
+                                    <!-- Pedir Button (Only for USUARIO) -->
+                                    <a sec:authorize="hasRole('USUARIO')" th:href="@{'/prestamos/nuevo/' + ${libro.id}}" class="btn btn-primary rounded-pill flex-grow-1 fw-bold btn-sm shadow-sm" onclick="return confirm('¿Solicitar préstamo? Esta solicitud será revisada por un administrador.')">
+                                        <i class="bi bi-lightning-fill me-1"></i> Solicitar
+                                    </a>
+                                    <button sec:authorize="hasRole('USUARIO')" class="btn btn-outline-secondary rounded-pill flex-grow-1 fw-bold btn-sm shadow-sm" th:onclick="'abrirCalendario(' + ${libro.id} + ')'">
+                                        <i class="bi bi-calendar-range me-1"></i> Agendar Reserva
+                                    </button>
+                                    
+                                    <!-- Admin Actions -->
+                                    <div class="btn-group w-100" sec:authorize="hasRole('ADMIN')">
+                                        <a th:href="@{'/libros/editar/' + ${libro.id}}" class="btn btn-sm btn-outline-secondary" title="Editar"><i class="bi bi-pencil"></i></a>
+                                        <a th:href="@{'/libros/eliminar/' + ${libro.id}}" class="btn btn-sm btn-outline-danger" title="Eliminar" onclick="return confirm('¿Eliminar?')"><i class="bi bi-trash"></i></a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Modal -->
+        <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                    <div class="row g-0">
+                        <div class="col-md-5 d-none d-md-block bg-light" style="min-height: 400px;">
+                            <img id="modalPortada" src="" class="w-100 h-100 object-fit-cover" alt="Portada">
+                        </div>
+                        <div class="col-md-7">
+                            <div class="modal-header border-0 pb-0">
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body p-4 pt-0">
+                                <span id="modalCat" class="badge bg-primary bg-opacity-10 text-primary mb-2">Categoría</span>
+                                <h3 id="modalTitle" class="fw-bold text-dark mb-1">Título</h3>
+                                <p id="modalAutor" class="text-muted mb-3">Autor</p>
+                                
+                                <div class="d-flex gap-3 mb-4 text-secondary small">
+                                    <span><i class="bi bi-calendar-event me-1"></i> <span id="modalAnio"></span></span>
+                                    <span><i class="bi bi-translate me-1"></i> <span id="modalIdioma"></span></span>
+                                    <span><i class="bi bi-journal-bookmark me-1"></i> ISBN: <span id="modalISBN"></span></span>
+                                </div>
+
+                                <h6 class="fw-bold text-dark">Sinopsis</h6>
+                                <p id="modalSinopsis" class="text-muted small" style="text-align: justify; line-height: 1.6;">
+                                    No hay sinopsis disponible.
+                                </p>
+
+                                <hr>
+
+                                <h6 class="fw-bold text-dark mb-3"><i class="bi bi-chat-left-text me-2"></i>Reseñas de Usuarios</h6>
+                                <div id="modalResenas" class="overflow-auto border rounded p-2 bg-light mb-4" style="max-height: 200px;">
+                                    <!-- Reseñas cargadas por JS -->
+                                    <div class="text-center py-3 text-muted small">Cargando reseñas...</div>
+                                </div>
+
+                                <!-- Formulario para nueva reseña (Solo para USUARIO) -->
+                                <div sec:authorize="hasRole('USUARIO')" class="bg-white p-3 rounded border shadow-sm mb-3">
+                                    <h6 class="fw-bold small mb-2">Escribe tu reseña</h6>
+                                    <div class="mb-2">
+                                        <div id="starRating" class="fs-4 text-warning" style="cursor: pointer;">
+                                            <i class="bi bi-star star-btn" data-value="1"></i>
+                                            <i class="bi bi-star star-btn" data-value="2"></i>
+                                            <i class="bi bi-star star-btn" data-value="3"></i>
+                                            <i class="bi bi-star star-btn" data-value="4"></i>
+                                            <i class="bi bi-star star-btn" data-value="5"></i>
+                                        </div>
+                                        <input type="hidden" id="ratingValue" value="5">
+                                    </div>
+                                    <textarea id="reviewComment" class="form-control form-control-sm mb-2" rows="2" placeholder="Comparte tu opinión sobre este libro..."></textarea>
+                                    <button class="btn btn-primary btn-sm w-100 rounded-pill fw-bold" onclick="enviarResena()"><i class="bi bi-send-fill me-1"></i> Publicar Reseña</button>
+                                </div>
+
+                                <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center">
+                                    <div class="text-warning h5 mb-0">
+                                        <i class="bi bi-star-fill"></i> <span id="modalRating" class="fw-bold">0.0</span>
+                                    </div>
+                                    <div id="modalButtons">
+                                        <!-- Botones de acción dinámicos -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Calendario Flatpickr -->
+        <div class="modal fade" id="kalendarModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content border-0 shadow-lg rounded-4">
+                    <form th:action="@{/reservas/nuevo/0}" method="post" id="formCalendario">
+                        <div class="modal-header border-0 pb-0">
+                            <h5 class="fw-bold m-0"><i class="bi bi-calendar-check text-primary me-2"></i>Agendar Fecha</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-4 text-center">
+                            <p class="text-muted small mb-3">Toca una fecha libre. Tendrás 15 días tras ese inicio.</p>
+                            <input type="date" name="fechaInicio" id="inlinePicker" class="d-none" required>
+                        </div>
+                        <div class="modal-footer border-0 bg-light rounded-bottom-4">
+                            <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold shadow-sm">Confirmar Reserva</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .book-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+            .book-card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,0,0,0.1) !important; }
+            .hover-show { opacity: 0; }
+            .book-card:hover .hover-show { opacity: 1 !important; }
+            .transition-img { transition: transform 0.5s ease; }
+            .book-card:hover .transition-img { transform: scale(1.05); }
+            .link-hover:hover { color: #0d6efd !important; text-decoration: underline; }
+            .x-small { font-size: 0.70rem; }
+            .btn-favorite:hover { color: #dc3545; background-color: #f8f9fa; }
+            .btn-favorite.active { color: white; background-color: #dc3545; }
+            
+            /* Aspect Ratio Fix */
+            .ratio-3x4 {
+                --bs-aspect-ratio: 133.33%;
+                min-height: 250px;
+                background-color: #f8f9fa;
+            }
+            .object-fit-cover {
+                object-fit: cover !important;
+                height: 100% !important;
+                width: 100% !important;
+            }
+            
+            /* Estilo de Reseñas en Modal */
+            .resena-item {
+                border-left: 3px solid #0d6efd;
+                padding-left: 10px;
+                margin-bottom: 12px;
+                background: white;
+                padding: 8px;
+                border-radius: 0 8px 8px 0;
+            }
+        </style>
+
+        <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+        <script src="https://npmcdn.com/flatpickr/dist/l10n/es.js"></script>
+        <script th:inline="javascript">
+            let currentLibroId = null;
+            let pickerInstance = null;
+
+            // Manejo de Estrellas en el Formulario
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('star-btn')) {
+                    const value = parseInt(e.target.getAttribute('data-value'));
+                    document.getElementById('ratingValue').value = value;
+                    const stars = document.querySelectorAll('.star-btn');
+                    stars.forEach((s, idx) => {
+                        if (idx < value) {
+                            s.classList.remove('bi-star');
+                            s.classList.add('bi-star-fill');
+                        } else {
+                            s.classList.remove('bi-star-fill');
+                            s.classList.add('bi-star');
+                        }
+                    });
+                }
+            });
+
+            async function abrirDetalles(id) {
+                currentLibroId = id;
+                const modalElement = document.getElementById('detailModal');
+                const modal = new bootstrap.Modal(modalElement);
+                
+                try {
+                    const response = await fetch('/libros/detalles/' + id, {
+                        credentials: 'same-origin',
+                        redirect: 'manual',
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    const contentType = response.headers.get("content-type");
+                    if (response.redirected || response.url.includes("/login") || response.status === 302 || response.status === 301) {
+                        alert("Tu sesión ha expirado. Por favor, inicia sesión nuevamente.");
+                        window.location.href = "/login";
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('Error al cargar detalles:', response.status, errorText);
+                        alert("No se pudieron cargar los detalles. Intenta nuevamente.");
+                        return;
+                    }
+
+                    if (!contentType || !contentType.includes("application/json")) {
+                        console.error('Respuesta inesperada al cargar detalles:', await response.text());
+                        alert("No se pudieron cargar los detalles. Intenta iniciar sesión de nuevo.");
+                        return;
+                    }
+
+                    const data = await response.json();
+                    if (!data.success) {
+                        console.error('Error en datos de detalles:', data.message);
+                        alert(data.message ? data.message : "No se pudieron cargar los detalles. Intenta nuevamente.");
+                        return;
+                    }
+                    const libro = data.libro;
+                    const resenas = data.resenas;
+
+                    // Cargar datos del Libro
+                    document.getElementById('modalTitle').innerText = libro.titulo;
+                    document.getElementById('modalAutor').innerText = (libro.autor && libro.autor.nombre) ? libro.autor.nombre : 'Anónimo';
+                    document.getElementById('modalCat').innerText = (libro.categoria && libro.categoria.nombre) ? libro.categoria.nombre : 'General';
+                    document.getElementById('modalAnio').innerText = libro.anio || 'N/A';
+                    document.getElementById('modalIdioma').innerText = (libro.idioma && libro.idioma.nombre) ? libro.idioma.nombre : 'Español';
+                    document.getElementById('modalISBN').innerText = libro.isbn || '---';
+                    document.getElementById('modalSinopsis').innerText = libro.sinopsis || 'Sin descripción disponible por ahora.';
+                    document.getElementById('modalRating').innerText = (libro.calificacionPromedio || 0).toFixed(1);
+                    
+                    const portadaUrl = libro.portadaUrl || ('https://covers.openlibrary.org/b/isbn/' + libro.isbn + '-L.jpg');
+                    document.getElementById('modalPortada').src = portadaUrl;
+
+                    cargarResenasUI(resenas);
+                    
+                    // Botones de acción dinámicos en el pie
+                    const btnContainer = document.getElementById('modalButtons');
+                    btnContainer.innerHTML = '';
+                    btnContainer.innerHTML = `<div class="d-flex align-items-center gap-2">
+                        <span class="${libro.cantidadDisponible > 0 ? 'text-success' : 'text-danger'} fw-bold me-3"><i class="bi ${libro.cantidadDisponible > 0 ? 'bi-book-half' : 'bi-x-circle'} me-1"></i>${libro.cantidadDisponible} de ${libro.cantidadTotal}</span>
+                        <a href="/prestamos/nuevo/${libro.id}" class="btn btn-primary shadow-sm rounded-pill px-4 fw-bold">Solicitar préstamo</a>
+                        <button class="btn btn-outline-secondary shadow-sm rounded-pill px-4 fw-bold" onclick="abrirCalendario(${libro.id})"><i class="bi bi-calendar me-1"></i>Agendar reserva</button>
+                    </div>`;
+                    
+                    modal.show();
+                } catch (err) {
+                    console.error("Error en abrirDetalles:", err);
+                    if (!window.location.href.includes("login")) {
+                        alert("Error al cargar detalles: " + err.message + "\n\nRecomendación: Reinicia el servidor en NetBeans (Clean and Build) para aplicar los cambios de robustez.");
+                    }
+                }
+            }
+
+            function cargarResenasUI(resenas) {
+                const resenasContainer = document.getElementById('modalResenas');
+                resenasContainer.innerHTML = '';
+                
+                if (!resenas || resenas.length === 0) {
+                    resenasContainer.innerHTML = '<p class="text-muted small text-center py-3 italic">Aún no hay reseñas. ¡Sé el primero!</p>';
+                } else {
+                    resenas.forEach(r => {
+                        const stars = '<i class="bi bi-star-fill text-warning"></i>'.repeat(r.calificacion) + 
+                                     '<i class="bi bi-star text-muted"></i>'.repeat(5 - r.calificacion);
+                        
+                        const div = document.createElement('div');
+                        div.className = 'resena-item shadow-sm';
+                        div.innerHTML = `
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold small text-dark">${r.usuario ? r.usuario.nombre : 'Usuario'}</span>
+                                <span class="small">${stars}</span>
+                            </div>
+                            <p class="mb-1 text-muted x-small">${r.comentario || ''}</p>
+                            <span class="text-secondary" style="font-size: 0.6rem;">${new Date(r.fechaCreacion).toLocaleDateString()}</span>
+                        `;
+                        resenasContainer.appendChild(div);
+                    });
+                }
+            }
+
+            async function enviarResena() {
+                const calificacion = document.getElementById('ratingValue').value;
+                const comentario = document.getElementById('reviewComment').value;
+                
+                if (!comentario.trim()) {
+                    alert("Por favor escribe un comentario.");
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/libros/resena', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        redirect: 'manual',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]')?.value
+                        },
+                        body: JSON.stringify({
+                            libroId: currentLibroId,
+                            calificacion: calificacion,
+                            comentario: comentario
+                        })
+                    });
+                    
+                    if (response.redirected || response.url.includes("/login") || response.status === 302 || response.status === 301) {
+                        alert("Tu sesión ha expirado.");
+                        window.location.href = "/login";
+                        return;
+                    }
+
+                    const contentType = response.headers.get("content-type");
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('Error al enviar la reseña:', response.status, errorText);
+                        alert("No se pudo enviar la reseña. Intenta nuevamente.");
+                        return;
+                    }
+
+                    if (contentType && contentType.includes("text/html")) {
+                        alert("Tu sesión ha expirado.");
+                        window.location.href = "/login";
+                        return;
+                    }
+
+                    const result = await response.json();
+                    if (result.success) {
+                        document.getElementById('reviewComment').value = '';
+                        // Recargar solo las reseñas y la calificación
+                        const resResponse = await fetch('/libros/detalles/' + currentLibroId);
+                        const data = await resResponse.json();
+                        cargarResenasUI(data.resenas);
+                        document.getElementById('modalRating').innerText = (data.libro.calificacionPromedio || 0).toFixed(1);
+                    } else {
+                        alert("Error: " + result.message);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert("Error al enviar la reseña. Verifica tu conexión.");
+                }
+            }
+
+            function showFavoriteNotification(message, type = 'success') {
+                const container = document.getElementById('favoriteNotification');
+                if (!container) return;
+                container.className = 'alert alert-' + (type === 'success' ? 'success' : 'warning') + ' shadow-sm';
+                container.innerText = message;
+                container.classList.remove('d-none');
+                setTimeout(() => container.classList.add('d-none'), 3500);
+            }
+
+            async function toggleFavorito(btn, id) {
+                try {
+                    const response = await fetch('/libros/favorito/' + id, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        redirect: 'manual',
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    if (response.redirected || response.url.includes("/login") || response.status === 302 || response.status === 301) {
+                        alert("Tu sesión ha expirado. Por favor inicia sesión nuevamente.");
+                        window.location.href = "/login";
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('Error al alternar favorito:', response.status, errorText);
+                        alert("No se pudo cambiar el favorito. Intenta nuevamente.");
+                        return;
+                    }
+
+                    const contentType = response.headers.get("content-type");
+                    if (!contentType || !contentType.includes("application/json")) {
+                        console.error('Respuesta inesperada al alternar favorito:', await response.text());
+                        alert("No se pudo cambiar el favorito. Intenta iniciar sesión de nuevo.");
+                        return;
+                    }
+
+                    const result = await response.json();
+                    if (result.success) {
+                        const icon = btn.querySelector('i');
+                        if (result.esFavorito) {
+                            icon.classList.remove('bi-heart');
+                            icon.classList.add('bi-heart-fill', 'text-danger');
+                            btn.classList.add('active');
+                            showFavoriteNotification('Libro agregado a favoritos.', 'success');
+                        } else {
+                            icon.classList.remove('bi-heart-fill', 'text-danger');
+                            icon.classList.add('bi-heart');
+                            btn.classList.remove('active');
+                            showFavoriteNotification('Libro eliminado de favoritos.', 'warning');
+                        }
+                    } else {
+                        showFavoriteNotification(result.message || "No se pudo cambiar el favorito.", 'warning');
+                    }
+                } catch (error) {
+                    console.error('Error en toggleFavorito:', error);
+                    alert("Error al cambiar el favorito. Verifica tu conexión e intenta de nuevo.");
+                }
+            }
+
+            async function abrirCalendario(libroId) {
+                // Cerrar detalle si está abierto
+                const modalDetalles = bootstrap.Modal.getInstance(document.getElementById('detailModal'));
+                if (modalDetalles) modalDetalles.hide();
+
+                document.getElementById('formCalendario').action = '/reservas/nuevo/' + libroId;
+                const modalCal = new bootstrap.Modal(document.getElementById('kalendarModal'));
+                modalCal.show();
+
+                if (pickerInstance) pickerInstance.destroy(); // Limpiar obj viejo
+
+                try {
+                    const res = await fetch('/api/reservas/' + libroId + '/fechas-bloqueadas');
+                    const bloqueadas = await res.json();
+                    
+                    pickerInstance = flatpickr("#inlinePicker", {
+                        inline: true,
+                        locale: "es",
+                        minDate: "today",
+                        maxDate: new Date().fp_incr(90),
+                        disable: bloqueadas,
+                        onChange: function(selectedDates, dateStr, instance) {
+                            // Cuando toca una fecha, validamos
+                        }
+                    });
+                } catch (e) {
+                    alert("No se pudo cargar la disponibilidad por fecha.");
+                }
+            }
+        </script>
+    </div>
+</body>
+</html>
